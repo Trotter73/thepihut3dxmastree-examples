@@ -1,6 +1,9 @@
 [Unit]
 Description=Pi Hut 3D Xmas tree
 After=network.target
+# Only if you use pigpio (see below): uncomment these two lines too, so the daemon starts first.
+#After=pigpiod.service
+#Wants=pigpiod.service
 
 [Service]
 Type=simple
@@ -13,8 +16,9 @@ TimeoutStopSec=10
 # Restart if it crashes, but not after a normal "systemctl stop".
 Restart=on-failure
 RestartSec=5
-# Optional: smoother PWM with pigpio (needs: sudo apt install python3-pigpio pigpio, and pigpiod running).
-# Environment=GPIOZERO_PIN_FACTORY=pigpio
+# Optional: smoother PWM with pigpio. Leave this commented out unless you have flicker AND pigpiod is installed and
+# running (see the README). With it enabled but pigpiod not running, the service will fail to start.
+#Environment=GPIOZERO_PIN_FACTORY=pigpio
 
 [Install]
 WantedBy=multi-user.target

@@ -149,13 +149,36 @@ python3 identify.py --rings    # ring by ring, top to bottom
 
 This replaces `diagnostics.py`, `led-finder.py` and `ledtester.py`.
 
-## Smoother LEDs (optional)
+## Smoother LEDs with pigpio (optional)
 
-The brightness effects use software PWM, which gpiozero provides on any pin. If you see flicker (it often shows up on camera
-before it does by eye), the pigpio pin factory is more accurate. Install `python3-pigpio` and `pigpio` if your Raspberry Pi OS
-release provides them (pigpio does not work on the Pi 5), run `sudo systemctl enable --now pigpiod`, and uncomment the
-`Environment=GPIOZERO_PIN_FACTORY=pigpio` line in `xmastree.service`. To try it by hand, run
-`GPIOZERO_PIN_FACTORY=pigpio python3 main.py`.
+The brightness effects use software PWM, which gpiozero provides on any pin and which works fine out of the box. If you see
+flicker (it often shows up on camera before it does by eye), the pigpio pin factory is more accurate. **Only try this if you
+actually have a problem**: it needs extra software, and it isn't available everywhere (pigpio doesn't work on the Pi 5, and
+your Raspberry Pi OS release may not package it).
+
+1. Install it and start its daemon:
+
+   ```bash
+   sudo apt install python3-pigpio pigpio
+   sudo systemctl enable --now pigpiod
+   ```
+
+2. Try it by hand first, with the xmastree service stopped:
+
+   ```bash
+   GPIOZERO_PIN_FACTORY=pigpio python3 main.py
+   ```
+
+3. If that works, edit `xmastree.service`: uncomment the `Environment=GPIOZERO_PIN_FACTORY=pigpio` line **and** the two
+   `pigpiod.service` lines in the `[Unit]` section (so the tree starts after the daemon at boot), then run
+   `sudo systemctl daemon-reload` and `sudo systemctl restart xmastree.service`.
+
+If the service won't start after enabling it, look at `journalctl -u xmastree.service -n 20 --no-pager`:
+
+* *"Can't connect to pigpio"* or *connection refused*: `pigpiod` isn't running. Check `systemctl status pigpiod`, and make sure the
+  `After=` and `Wants=` lines are uncommented.
+* *"No module named pigpio"* or `pigpiod` not found: it isn't installed, or your OS doesn't provide it. Comment the `Environment=`
+  line out again, and the tree will use the default software PWM.
 
 The software PWM frequency and the gamma value are at the top of `xmastree/tree.py`.
 
