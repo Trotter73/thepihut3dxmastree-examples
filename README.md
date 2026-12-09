@@ -1,130 +1,219 @@
 #3dxmastree #pihut3dxmastree #thepihut3dxmastree
 
-# 🎄 3D Christmass tree examples 
+# 🎄 The Pi Hut 3D Xmas Tree: effects, schedule and web page
 
-I tried to search for other examples of code but did not find anything relating to this specific The Pi Hut 3D Xmas tree one.
-There is the standard 'twinkle' example provided, and then some other buyers posted their code in the review section. Unfortunately
-the code from the reviews section is not indented, so it would not just run after copy and paste.
+Code for [The Pi Hut 3D Xmas Tree for Raspberry Pi](https://thepihut.com/products/3d-xmas-tree-for-raspberry-pi), the
+version with 25 red LEDs, each on its own GPIO pin. (The RGB version has addressable LEDs on SPI and needs different code.)
 
-I copied all the examples I could find there and added them here, with full credits.
+The repository started as a collection of example scripts that Pi Hut customers posted in the product's comment section.
+They are all still here, tidied up and credited, along with some new effects, as one program that:
 
-Why not setup a repository instead!? Lets share examples here, and then each Christmas we will have a lot of cool examples to choose from.
+* plays the effects as a shuffled show
+* switches the tree on and off by itself at set times (no cron needed)
+* has a small web page for changing the settings from your phone
+* shuts down cleanly when you press Ctrl+C or stop the service
 
-### Alternatives
+## Quick start
 
-https://github.com/davesteele/pihut-xmas-asyncio
+You need Python 3 and [gpiozero](https://gpiozero.readthedocs.io/), which comes with Raspberry Pi OS (otherwise
+`sudo apt install python3-gpiozero`). The tree's pins are on the Pi's GPIO header, so your user needs to be in the `gpio`
+group (the default `pi` user is).
 
-https://github.com/rendzina/XmasTree (3D RGB examples)
-
-https://github.com/mcrigby/rgbxmastree (Run using .NET using this Nuget Package)
-
-https://gist.github.com/rbnpi/5f5e9356e627d1cbc52086efbb56456c
-
-
-## The Pi Hut - 3D Xmas Tree for Raspberry Pi - Examples 
-
-Tested and working sinve 2017
-
-(Pi 1, Pi2, Pi3, Pi Zero, Pi Zero W)
-
-## The Pi Hut - 3D RGB Xmas Tree for Raspberry Pi - Examples 
-
-I guess I gotta buy one. Will upadate with any info 😁
-
-Comment found on PiHut to use esp8233 and Aircookie WLED project (which is an awesome project for everything LED!)
-> This has 25 APA102 LEDs which run using SPI, so there are only 4 pins used: 5v, ground, clock and data. I decided not to use a raspiberry pi for this and instead hooked it up to a nodemcu (esp8266) which has integrated wifi. I connected pin 39 from the tree to ground on the nodemcu, pin 2 to 5v, pin 31 to D4 and pin 23 to D3. No external power or level shifter is required.
-> 
-> I then flashed the excellent WLED by Aircookie - https://github.com/Aircoookie/WLED (make sure you grab the APA102 variant from the available bin files)which has tons of effects and features all easily controlled by the android/ios apps, web page or home assistant etc. You can even sync the effects and colours with other sets of completely independent lights over wifi!
-> The end result is fantastic - https://www.dropbox.com/s/33y8pq1oxk8kfd8/20191214_201640.jpg?dl=0
-> Image pasted below in case you dont fancy checking drop box links
-
-# Setup
-
-Please make sure to follow the setup instruction as on The Pi Hut site.
-
-If you are having diffculties please look at the FAQ in the Wiki link
-
-You can also run a full LED diagnostic program by running ```python diagnostics.py```
-
-## Running the code
-
-Make sure you have git installed.
-
-If you're logging in with the default `pi` account, enter the following:
-
-```shell
-~ $ > git clone https://github.com/p10tyr/thepihut3dxmastree-examples.git
+```bash
+git clone https://github.com/p10tyr/thepihut3dxmastree-examples.git   # or the URL of your own fork
+cd thepihut3dxmastree-examples
+python3 main.py
 ```
 
-This will pull the example code into your home directory `~/thepihut3dxmastree-examples`
+Then open `http://<your-pi-address>:8080/` (for example `http://raspberrypi.local:8080/`). Press Ctrl+C to stop.
 
-You can also run each example manaully, for example:
+Some other ways to run it:
 
-```shell
-~ $ > cd ~/thepihut3dxmastree-examples/examples
-~/thepihut3dxmastree-examples/examples $ > python3 thepihut.py
+```bash
+python3 main.py --list              # list the effects
+python3 main.py --effect snowfall   # run just one effect until Ctrl+C (no schedule, no web page)
+python3 main.py --no-web            # no web page
+python3 main.py --port 8000         # web page on another port
 ```
 
-Or there is a simple script, `3dxmas.sh`, which will present a menu of examples to run. You will need to install the dialog package, then run the script.
+If it says it could not set up the GPIO pins, another copy is probably still running (for example the service, or an old
+script left running from cron). Stop it first.
 
-```shell
-~/thepihut3dxmastree-examples $ > sudo apt-get install dialog
-~/thepihut3dxmastree-examples $ > ./3dxmas.sh
+## Running at boot
+
+Edit `xmastree.service` so the user and the paths match where you cloned the repository, then:
+
+```bash
+sudo cp xmastree.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now xmastree.service
 ```
 
-Each example will block the console, so if you want you can add & and it fork into a new thread and keep running.
+Check on it with `systemctl status xmastree.service` or `journalctl -u xmastree.service -f`, and stop it with
+`sudo systemctl stop xmastree.service`. This replaces the old advice about `@reboot` in crontab and killing processes by hand.
+If you used that before, remove the crontab line (`crontab -e`) so two copies don't fight over the pins.
 
-## Autostart
+## The web page
 
-The easiest way I found to get a Python script going was to use  crontab.
+The page lets you:
 
-Edit the file without sudo to create a a cron tab that will run as your user. (If you have sudo that runs as root and wont work)
+* choose when the tree is lit: follow a schedule (default 09:00 to 22:30, using the Pi's local time; times that cross midnight
+  work), or force it always on or always off
+* set the brightness, and make the tree dim gradually over the last hour (or any number of minutes) before it switches off
+* choose which effects are in the shuffle, or show just one
+* set how long each effect plays for
+* set the message that the `morse` effect flashes on the star
+* skip to the next effect
 
-`crontab -e`
+Changes take effect straight away and are saved in `schedule.json` next to `main.py` (git ignores it). The current state is also
+available as JSON at `/api/status`.
 
-Add this line which tells cront to run this command once after reboot.
+There is **no password**, so keep the Pi on your home network and don't forward the port from your router. The page can't
+shut the Pi down or run anything except these settings. It replaces the old PHP/lighttpd interface, which needed `sudo`
+rules for the web server user.
 
-`@reboot python3 ~/thepihut3dxmastree-examples/examples/thepihut.py &`
+## Effects
 
-Change `../thepihut.py` to any file you would like running forked on boot
+| Effect | What it does |
+| --- | --- |
+| `twinkle` | Every LED gets a new random brightness ten times a second (the original Pi Hut example) |
+| `breathe` | The whole tree slowly fades up and down together |
+| `random_glow` | Each LED glides to a new random brightness every couple of seconds, joining in one by one |
+| `cascade` | LEDs switch on one at a time down the tree in a spiral, then off again |
+| `spinning` | Two neighbouring branches are lit and the pair turns round the tree |
+| `spiral` | LEDs light one by one in a spiral from top to bottom, then go out in a spiral back up |
+| `random_flicker` | LEDs blink on and off at random while the star flickers |
+| `fill_down` / `fill_up` | The tree fills with light ring by ring from the top (or bottom), then goes out and repeats |
+| `chase_sides` / `chase_sides_reverse` | One face of the tree at a time lights up, going round in either direction |
+| `morse` | Flashes a message in Morse code on the star while the rest of the tree glows softly |
+| `snowfall` | Snowflakes of light drift down the faces of the tree |
+| `comet` | A bright comet with a long tail spirals down the tree and starts again at the top |
+| `ripple` | A flash at the star runs down the tree ring by ring |
+| `spiral_wave` | A wave of brightness circles the tree while sliding down it |
+| `candlelight` | Every LED flickers softly like a candle flame |
+| `heartbeat` | The whole tree pulses like a heartbeat |
+| `countdown` | Advent countdown: the 24 LEDs below the star are the days to Christmas, and one goes out each day (bottom ring first). On Christmas Day and for twelve days after, the tree sparkles. At other times it flickers like candlelight |
 
-## Stop Autostart (or any other forked process)
+The first twelve come from the original example scripts (see Credits). The last seven are new.
 
-If you want to stop the executing forked Python then you can use the following command to list all processes. Find the PID of your process (should be near bottom in the hundreds range) and then `sudo kill <pid>`
+### Writing your own
 
-```shell
-ps aux
-sudo kill ####
+An effect is a function `effect(tree, stop)` in the `effects/` folder, registered in `effects/__init__.py`.
+
+* `tree.set(pin, brightness)` sets one LED (0 is off, 1 is full). `tree.set_many(pins, b)`, `tree.fill(b)` and `tree.off()` do
+  groups. Brightness is "how bright it looks", and the tree applies a gamma curve so fades look smooth.
+* `stop.sleep(seconds)` waits, and returns `False` when the effect should finish. Use it instead of `time.sleep` so the effect
+  stops promptly when the time is up, a setting changes or the program shuts down.
+* `for t in stop.frames(30):` runs a loop 30 times a second, with `t` the seconds since the effect started, until it should finish.
+* `stop.setting("name", default)` reads a setting from the web page.
+* `xmastree/layout.py` has the pin groups: `STAR`, `LEDS`, `RINGS`, `SIDES`, `BRANCHES`.
+
+```python
+import math
+from xmastree.layout import LEDS, STAR
+
+def pulse_star(tree, stop):
+    """The star pulses while the rest of the tree is dark."""   # shown by `python3 main.py --list`
+    for t in stop.frames(30):
+        tree.set(STAR, 0.5 + 0.5 * math.sin(t * 3))
 ```
+
+Try it with `python3 main.py --effect pulse_star` once it is added to `EFFECTS`.
+
+## How the tree is wired
+
+There are 25 LEDs: the star on GPIO 2 and 24 more on GPIO 4 to 27. (GPIO 3 is not used.) The code in `xmastree/layout.py` groups
+them like this, based on the pin lists in the original scripts, which all agree:
+
+* four **branches** of six LEDs, top to bottom
+* six **rings** of four LEDs, one from each branch at the same row, so ring 1 is at the top and ring 6 at the bottom
+* eight **faces** of three LEDs, two on each branch, listed top to bottom and in order round the tree
+
+`SIDES` and `BRANCHES` both run clockwise when seen from above (tested on a real tree), so `chase_sides`, `snowfall`,
+`spiral_wave`, `comet` and `spinning` go clockwise, and `chase_sides_reverse` goes anticlockwise. The original script's comment called
+this direction anticlockwise, but it isn't. If an effect goes the wrong way round on your tree, reverse those two lists in
+`xmastree/layout.py`.
+
+### Checking your tree: identify.py
+
+Stop the service first, then:
+
+```bash
+python3 identify.py            # step through the LEDs one at a time and see which is which
+python3 identify.py 4 5 27     # light just these GPIO numbers
+python3 identify.py --test     # self test: each LED, all off, all on, fade up and down
+python3 identify.py --table    # print each LED's GPIO number, sticker number and header pin as it lights
+python3 identify.py --order    # one face at a time, round and round
+python3 identify.py --rings    # ring by ring, top to bottom
+```
+
+This replaces `diagnostics.py`, `led-finder.py` and `ledtester.py`.
+
+## Smoother LEDs (optional)
+
+The brightness effects use software PWM, which gpiozero provides on any pin. If you see flicker (it often shows up on camera
+before it does by eye), the pigpio pin factory is more accurate. Install `python3-pigpio` and `pigpio` if your Raspberry Pi OS
+release provides them (pigpio does not work on the Pi 5), run `sudo systemctl enable --now pigpiod`, and uncomment the
+`Environment=GPIOZERO_PIN_FACTORY=pigpio` line in `xmastree.service`. To try it by hand, run
+`GPIOZERO_PIN_FACTORY=pigpio python3 main.py`.
+
+The software PWM frequency and the gamma value are at the top of `xmastree/tree.py`.
+
+## Clean shutdown
+
+Ctrl+C, `kill`, a closed terminal and `systemctl stop` all make the program stop what it is doing within a fraction of a second,
+switch the LEDs off, free the GPIO pins and exit with a success status (so systemd doesn't restart it). Press Ctrl+C a second
+time if you ever need to force it.
+
+## Files
+
+| | |
+| --- | --- |
+| `main.py` | Starts everything |
+| `effects/` | The effects, and the list of them in `__init__.py` |
+| `xmastree/` | The LED driver, pin layout, schedule and settings, web page, and the loop that runs the effects |
+| `identify.py` | Tools for checking the LEDs |
+| `xmastree.service` | systemd unit to start it at boot |
+| `schedule.json` | Your saved settings (created the first time you save; not in git) |
+
+## Credits
+
+The original examples came from The Pi Hut's product comments and were collected here by the repository's author, who asked for
+full credits to be kept:
+
+* **twinkle**: the original example from The Pi Hut
+* **breathe**: `fade.py` (the original author isn't recorded)
+* **random_glow**: Kjetil, from a Pi Hut comment
+* **cascade**: Dj, from a Pi Hut comment (Dj also worked out which pin is which LED, which `identify.py --table` still uses)
+* **spinning**: `spinning-simple.py` (the original author isn't recorded)
+* **spiral, random_flicker, fill_down, fill_up, chase_sides, chase_sides_reverse**: Glyn Morgan, "multi_random_function" version
+  Final-3, 02/12/17. His version also had an optional shutdown button between GPIO 3 and ground. That's no longer part of the
+  code, but the pin is still free if you want to add one
+* **morse**: `morsecode.py` (the original author isn't recorded)
+* The pin table in `identify.py` is from `ledtester.py`
+* Andy Piper ([@andypiper](https://github.com/andypiper)) updated the scripts for Raspberry Pi OS Bullseye and Python 3 in 2021
+
+Thanks to everyone who posted their code.
+
+## Other 3D Xmas tree projects
+
+* https://github.com/davesteele/pihut-xmas-asyncio
+* https://github.com/rendzina/XmasTree (3D RGB examples)
+* https://github.com/mcrigby/rgbxmastree (runs on .NET using a NuGet package)
+* https://gist.github.com/rbnpi/5f5e9356e627d1cbc52086efbb56456c
+
+For the RGB tree, one commenter on The Pi Hut's site ran it from an ESP8266 with [WLED](https://github.com/Aircoookie/WLED)
+(the APA102 build), which gives you lots of effects and a phone app with no Raspberry Pi involved.
 
 ## Contributing
 
-Please consider contributing new examples into this repository. Provide some full credits if you found code else where and some basic description.
+New effects are welcome. Add a function to the `effects/` folder (see "Writing your own"), register it in `effects/__init__.py`,
+and credit anyone whose code you built on. You can also open an issue labelled `more-examples`, and there is
+[a wiki](https://github.com/p10tyr/thepihut3dxmastree-examples/wiki) with more examples.
 
-- You can create an issue and label it `more-examples`
-- Fork the repository and add your own code and merge back here
+## History
 
-Visit [the Wiki](https://github.com/p10tyr/thepihut3dxmastree-examples/wiki) to find more examples.
-
-
-
-### Images
-
-Xmas Tree RGB running on esp8266 and WLED
-![image](https://github.com/user-attachments/assets/3161544f-5292-4f8e-9b72-27286361ca8d)
-
-
-## 2024 update
-Mainly updated the readme to reflect repo name change and use python3. 
-Checked everything out and still seems to work fine.
-
-## 2021 update
-
-Hi there! Andy Piper (@andypiper) adjusted the code in this repo to bring it up-to-date for the latest Raspberry Pi OS distribution (based on Debian Bullseye), and to make it happier running with Python 3, which is now the default.
-
-- corrected typos
-- ran the [Python `2to3` program](https://docs.python.org/3/library/2to3.html) over the samples
-- ran linters to format things nicely for readability
-- re-tested the examples
-
-Note: I'm running an original pre-soldered 3D Xmas Tree (the non-RGB version), on a Pi Zero 1.2 (pre-wireless version), on the Bullseye version on Raspberry Pi OS Lite.
+* **Rewrite:** the standalone scripts became one program with a schedule, a Python web page and clean shutdown. The PHP web
+  interface, the `3dxmas.sh` menu and the duplicate diagnostic scripts were removed, and the file names no longer contain spaces.
+* **2024:** README updated for the repository's new name and Python 3.
+* **2021:** updated for Raspberry Pi OS Bullseye and Python 3 (see Credits).

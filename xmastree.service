@@ -1,0 +1,20 @@
+[Unit]
+Description=Pi Hut 3D Xmas tree
+After=network.target
+
+[Service]
+Type=simple
+# Change the user and the path to match your setup. The user must be in the "gpio" group.
+User=pi
+WorkingDirectory=/home/pi/thepihut3dxmastree-examples
+ExecStart=/usr/bin/python3 /home/pi/thepihut3dxmastree-examples/main.py
+# main.py shuts down cleanly on SIGTERM, so a normal stop switches the LEDs off and frees the pins.
+TimeoutStopSec=10
+# Restart if it crashes, but not after a normal "systemctl stop".
+Restart=on-failure
+RestartSec=5
+# Optional: smoother PWM with pigpio (needs: sudo apt install python3-pigpio pigpio, and pigpiod running).
+# Environment=GPIOZERO_PIN_FACTORY=pigpio
+
+[Install]
+WantedBy=multi-user.target
