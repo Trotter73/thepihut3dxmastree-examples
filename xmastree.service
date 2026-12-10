@@ -1,13 +1,14 @@
 [Unit]
-Description=Pi Hut 3D Xmas tree
+Description=Pi Hut red 3D Xmas tree
 After=network.target
-# Only if you use pigpio (see below): uncomment these two lines too, so the daemon starts first.
+# Only if you use pigpio (see the README): uncomment these two lines too, so the daemon starts first.
 #After=pigpiod.service
 #Wants=pigpiod.service
 
 [Service]
 Type=simple
-# Change the user and the path to match your setup. The user must be in the "gpio" group.
+# install-service.sh fills in the user and paths for you. If you edit this by hand instead, change them to match
+# your setup. The user must be in the "gpio" group (the default Raspberry Pi OS user is).
 User=pi
 WorkingDirectory=/home/pi/thepihut3dxmastree-examples
 ExecStart=/usr/bin/python3 /home/pi/thepihut3dxmastree-examples/main.py

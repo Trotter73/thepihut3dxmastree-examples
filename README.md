@@ -39,27 +39,36 @@ python3 main.py --port 8000         # web page on another port
 If it says it could not set up the GPIO pins, another copy is probably still running (for example the service, or an old
 script left running from cron). Stop it first.
 
-## Running at boot
+## Starting at boot
 
-Edit `xmastree.service` so the user and the paths match where you cloned the repository, then:
+Run the installer from the folder you cloned, as your normal user (it uses `sudo` itself):
 
 ```bash
-sudo cp xmastree.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now xmastree.service
+./install-service.sh
 ```
 
-Check on it with `systemctl status xmastree.service` or `journalctl -u xmastree.service -f`, and stop it with
-`sudo systemctl stop xmastree.service`. This replaces the old advice about `@reboot` in crontab and killing processes by hand.
-If you used that before, remove the crontab line (`crontab -e`) so two copies don't fight over the pins.
+It fills in your username and the folder path in `xmastree.service`, installs it as a systemd service and starts it, so it
+also runs at every boot. Nothing else needs editing. The user must be in the `gpio` group (the default Raspberry Pi OS
+user is).
+
+Check on it with `systemctl status xmastree` or `journalctl -u xmastree -f`, restart it with `sudo systemctl restart xmastree`
+and stop it with `sudo systemctl stop xmastree` (the LEDs go off and the pins are released).
+
+If you already start it another way (a crontab `@reboot` line, `rc.local`, or a service you set up by hand), remove that
+first so two copies don't fight over the pins. The installer stops with a message if it finds another service that runs
+the same `main.py`.
+
+To install it by hand instead, edit `User=`, `WorkingDirectory=` and `ExecStart=` in `xmastree.service`, copy it to
+`/etc/systemd/system/`, then run `sudo systemctl daemon-reload` and `sudo systemctl enable --now xmastree`.
 
 ## The web page
 
 The page lets you:
 
-* choose when the tree is lit: follow a schedule (default 09:00 to 22:30, using the Pi's local time; times that cross midnight
-  work), or force it always on or always off
-* set the brightness, and make the tree dim gradually over the last hour (or any number of minutes) before it switches off
+* choose when the tree is lit: follow up to four active periods a day (default 09:00 to 22:30, using the Pi's local
+  time; a period can cross midnight), or force it always on or always off. Settings saved by an older version, with a single
+  start and end time, are converted automatically
+* set the brightness, and make the tree dim gradually over the last hour (or any number of minutes) of each period
 * choose which effects are in the shuffle, or show just one
 * set how long each effect plays for
 * set the message that the `morse` effect flashes on the star
